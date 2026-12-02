@@ -163,6 +163,9 @@ class DBTest extends TestCase
         ];
     }
 
+    /**
+     * The helper must empty a table whose rows another table references through a foreign key.
+     */
     public function testEmptyDbClearsTablesThatReferenceAMessage(): void
     {
         $message = [

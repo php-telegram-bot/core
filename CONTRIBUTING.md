@@ -13,7 +13,8 @@ composer check-code
 ```
 
 Which should give you no output, indicating that there are no coding standard errors.
-And then (remember to set up your test database!):
+And then (remember to set up your test database!).
+The tests delete every row from every table of that database, so use a throwaway one, never a database that holds real data:
 
 ```bash
 composer test
