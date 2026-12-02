@@ -42,6 +42,16 @@ class DBTest extends TestCase
         TestHelpers::emptyDb($this->credentials);
     }
 
+    /**
+     * Leave neither rows nor the connection behind: the DB class is static, so a test class
+     * that runs later would store its updates through a connection left open here.
+     */
+    protected function tearDown(): void
+    {
+        TestHelpers::emptyDb($this->credentials);
+        TestHelpers::setStaticProperty(DB::class, 'pdo', null);
+    }
+
     public function testInsertMessageReactionCountUpdateForChannelPost(): void
     {
         $update = new Update([
@@ -192,5 +202,34 @@ class DBTest extends TestCase
                 'Rows left in ' . $table
             );
         }
+    }
+
+    /**
+     * A test that has ended must leave neither its rows nor its connection to the tests after it.
+     */
+    public function testTearDownEmptiesTheDatabaseAndClosesTheConnection(): void
+    {
+        $update = new Update([
+            'update_id' => 1007,
+            'message'   => [
+                'message_id' => 46,
+                'from'       => ['id' => 111, 'is_bot' => false, 'first_name' => 'First'],
+                'chat'       => ['id' => 222, 'type' => 'private', 'first_name' => 'First'],
+                'date'       => time(),
+                'text'       => 'text',
+            ],
+        ], 'testbot');
+        self::assertTrue(DB::insertRequest($update));
+
+        $this->tearDown();
+
+        self::assertFalse(DB::isDbConnected(), 'The connection is still open');
+
+        (new Telegram(self::$dummy_api_key, 'testbot'))->enableMySql($this->credentials);
+        self::assertEquals(
+            0,
+            DB::getPdo()->query('SELECT COUNT(*) FROM `telegram_update`')->fetchColumn(),
+            'Rows left in telegram_update'
+        );
     }
 }

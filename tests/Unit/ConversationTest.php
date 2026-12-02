@@ -12,6 +12,7 @@
 namespace Longman\TelegramBot\Tests\Unit;
 
 use Longman\TelegramBot\Conversation;
+use Longman\TelegramBot\DB;
 use Longman\TelegramBot\Exception\TelegramException;
 use Longman\TelegramBot\Telegram;
 
@@ -24,10 +25,14 @@ use Longman\TelegramBot\Telegram;
  */
 class ConversationTest extends TestCase
 {
+    /**
+     * @var array<string, string>
+     */
+    private array $credentials;
 
     protected function setUp(): void
     {
-        $credentials = [
+        $this->credentials = [
             'host'     => PHPUNIT_DB_HOST,
             'port'     => PHPUNIT_DB_PORT,
             'database' => PHPUNIT_DB_NAME,
@@ -36,10 +41,20 @@ class ConversationTest extends TestCase
         ];
 
         $telegram = new Telegram(self::$dummy_api_key, 'testbot');
-        $telegram->enableMySql($credentials);
+        $telegram->enableMySql($this->credentials);
 
         //Make sure we start with an empty DB for each test.
-        TestHelpers::emptyDb($credentials);
+        TestHelpers::emptyDb($this->credentials);
+    }
+
+    /**
+     * Leave neither rows nor the connection behind: the DB class is static, so a test class
+     * that runs later would store its updates through a connection left open here.
+     */
+    protected function tearDown(): void
+    {
+        TestHelpers::emptyDb($this->credentials);
+        TestHelpers::setStaticProperty(DB::class, 'pdo', null);
     }
 
     public function testConversationThatDoesntExistPropertiesSetCorrectly(): void
