@@ -69,6 +69,13 @@ class DB
     protected static $telegram;
 
     /**
+     * Whether incoming updates are logged to the database
+     *
+     * @var bool
+     */
+    protected static $log_updates = true;
+
+    /**
      * Initialize
      *
      * @param array    $credentials  Database connection details
@@ -193,6 +200,35 @@ class DB
     public static function isDbConnected(): bool
     {
         return self::$pdo !== null;
+    }
+
+    /**
+     * Enable logging of incoming updates to the database (default behaviour)
+     */
+    public static function enableUpdateLogging(): void
+    {
+        self::$log_updates = true;
+    }
+
+    /**
+     * Disable logging of incoming updates to the database
+     *
+     * When disabled, incoming updates are still processed, but nothing is
+     * written to the database for them.
+     */
+    public static function disableUpdateLogging(): void
+    {
+        self::$log_updates = false;
+    }
+
+    /**
+     * Check if logging of incoming updates to the database is enabled
+     *
+     * @return bool
+     */
+    public static function isUpdateLoggingEnabled(): bool
+    {
+        return self::$log_updates;
     }
 
     /**
@@ -555,7 +591,7 @@ class DB
      */
     public static function insertRequest(Update $update): bool
     {
-        if (!self::isDbConnected()) {
+        if (!self::isDbConnected() || !self::$log_updates) {
             return false;
         }
 

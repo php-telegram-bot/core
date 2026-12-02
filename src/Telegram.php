@@ -662,7 +662,16 @@ class Telegram
                 $command = $command_tmp;
             }
         } elseif ($update_type !== null) {
-            $command = $this->getCommandFromType($update_type);
+            $command_tmp = $this->getCommandFromType($update_type);
+            $command_obj = $this->getCommandObject($command_tmp);
+
+            // An update type may only trigger a system or admin command, so a user
+            // command that happens to be named like an update type (e.g. "poll")
+            // is not executed for every incoming update of that type.
+            // @see https://github.com/php-telegram-bot/core/issues/1312
+            $command = ($command_obj !== null && !$command_obj instanceof UserCommand)
+                ? $command_tmp
+                : self::GENERIC_COMMAND;
         }
 
         //Make sure we don't try to process update that was already processed

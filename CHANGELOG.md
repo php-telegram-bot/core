@@ -7,10 +7,12 @@ Exclamation symbols (:exclamation:) note something of importance e.g. breaking c
 ### Notes
 - [:ledger: View file changes][Unreleased]
 ### Added
+- `DB::enableUpdateLogging()`, `DB::disableUpdateLogging()` and `DB::isUpdateLoggingEnabled()`: automatic database logging of incoming updates can be turned off for bots that do not need every update stored. (@shamilhabeebnelli) (#1484)
 ### Changed
 ### Deprecated
 ### Removed
 ### Fixed
+- A user command that is named like an update type (e.g. `PollCommand`) is no longer executed when an update of that type arrives; only system and admin commands react to update types. The command still answers its `/command` message. (@shamilhabeebnelli) (#1312)
 ### Security
 
 ## [0.85.0] - 2026-11-24

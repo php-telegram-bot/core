@@ -14,7 +14,9 @@ namespace Longman\TelegramBot\Tests\Unit;
 use DMS\PHPUnitExtensions\ArraySubset\ArraySubsetAsserts;
 use Dummy\AdminCommands\DummyAdminCommand;
 use Dummy\SystemCommands\DummySystemCommand;
+use Dummy\SystemCommands\PollSystemCommand;
 use Dummy\UserCommands\DummyUserCommand;
+use Dummy\UserCommands\PollUserCommand;
 use Longman\TelegramBot\Commands\UserCommands\StartCommand;
 use Longman\TelegramBot\DB;
 use Longman\TelegramBot\Entities\Update;
@@ -511,6 +513,72 @@ class TelegramTest extends TestCase
         TelegramLog::initialize(null, new \Monolog\Logger('updates', [$handler]));
 
         return $handler;
+    }
+
+    /**
+     * Return a raw update of type "poll".
+     *
+     * @return string
+     */
+    private static function rawPollUpdate(): string
+    {
+        return '{
+            "update_id": 513400513,
+            "poll": {
+                "id": "123456789",
+                "question": "Test poll?",
+                "options": [{"text": "Yes"}, {"text": "No"}],
+                "total_voter_count": 0,
+                "is_closed": false,
+                "is_anonymous": true,
+                "type": "regular",
+                "allows_multiple_answers": false
+            }
+        }';
+    }
+
+    public function testUpdateTypeDoesNotTriggerUserCommandWithSameName(): void
+    {
+        require_once __DIR__ . '/Commands/CustomTestCommands/PollUserCommand.php';
+        $this->telegram->addCommandClass(PollUserCommand::class);
+
+        $update   = new Update(json_decode(self::rawPollUpdate(), true), $this->telegram->getBotUsername());
+        $response = $this->telegram->processUpdate($update);
+
+        // The user command must not run: the generic system command handles the update.
+        self::assertTrue($response->getResult());
+    }
+
+    public function testUpdateTypeStillTriggersSystemCommandWithSameName(): void
+    {
+        require_once __DIR__ . '/Commands/CustomTestCommands/PollSystemCommand.php';
+        $this->telegram->addCommandClass(PollSystemCommand::class);
+
+        $update   = new Update(json_decode(self::rawPollUpdate(), true), $this->telegram->getBotUsername());
+        $response = $this->telegram->processUpdate($update);
+
+        self::assertSame('dummy_poll_system_command', $response->getResult());
+    }
+
+    public function testMessageStillTriggersUserCommandNamedLikeAnUpdateType(): void
+    {
+        require_once __DIR__ . '/Commands/CustomTestCommands/PollUserCommand.php';
+        $this->telegram->addCommandClass(PollUserCommand::class);
+
+        $update = new Update([
+            'update_id' => 513400514,
+            'message'   => [
+                'message_id' => 4,
+                'from'       => ['id' => 313534466, 'first_name' => 'first'],
+                'chat'       => ['id' => 313534466, 'first_name' => 'first', 'type' => 'private'],
+                'date'       => 1499402829,
+                'text'       => '/poll',
+                'entities'   => [['type' => 'bot_command', 'offset' => 0, 'length' => 5]],
+            ],
+        ], $this->telegram->getBotUsername());
+        $response = $this->telegram->processUpdate($update);
+
+        self::assertSame('dummy_poll_user_command', $response->getResult());
     }
 
     /**
