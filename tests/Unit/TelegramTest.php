@@ -16,6 +16,7 @@ use Dummy\AdminCommands\DummyAdminCommand;
 use Dummy\SystemCommands\DummySystemCommand;
 use Dummy\UserCommands\DummyUserCommand;
 use Longman\TelegramBot\Commands\UserCommands\StartCommand;
+use Longman\TelegramBot\DB;
 use Longman\TelegramBot\Entities\Update;
 use Longman\TelegramBot\Exception\TelegramException;
 use Longman\TelegramBot\Telegram;
@@ -66,6 +67,15 @@ class TelegramTest extends TestCase
         unset($_SERVER['HTTP_X_TELEGRAM_BOT_API_SECRET_TOKEN']);
         TestHelpers::setStaticProperty(TelegramLog::class, 'logger', null);
         TestHelpers::setStaticProperty(TelegramLog::class, 'update_logger', null);
+    }
+
+    /**
+     * The database tests run before this class. A connection one of them leaves open
+     * makes handle() store the updates of this class and drop the later ones as duplicates.
+     */
+    public function testNoDatabaseConnectionIsLeftOpenByAnEarlierTest(): void
+    {
+        self::assertFalse(DB::isDbConnected());
     }
 
     public function testNewInstanceWithoutApiKeyParam(): void
