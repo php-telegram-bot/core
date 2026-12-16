@@ -114,6 +114,14 @@ class Telegram
     protected $commands_objects = [];
 
     /**
+     * Commands from the commands paths by their $name property, for the
+     * names that the commands list does not hold under a class name
+     *
+     * @var Command[]
+     */
+    protected $commands_objects_by_name = [];
+
+    /**
      * Current Update object
      *
      * @var Update
@@ -289,8 +297,7 @@ class Telegram
     public function getCommandsList(): array
     {
         $commands = [];
-        $aliases  = [];
-        $seen     = [];
+        $by_name  = [];
 
         foreach ($this->commands_paths as $path) {
             try {
@@ -311,33 +318,34 @@ class Telegram
                         continue;
                     }
 
-                    // A file of this name was loaded from an earlier path
-                    if (isset($seen[$command])) {
+                    // Already registered
+                    if (array_key_exists($command, $commands)) {
                         continue;
                     }
-                    $seen[$command] = true;
 
                     require_once $file->getPathname();
 
                     $command_obj = $this->getCommandObject($command, $file->getPathname());
-                    if (!$command_obj instanceof Command) {
-                        continue;
-                    }
+                    if ($command_obj instanceof Command) {
+                        $commands[$command] = $command_obj;
 
-                    // The $name property claims its name first, the class name is an alias.
-                    $name = mb_strtolower($command_obj->getName());
-                    if (trim($name) !== '' && !array_key_exists($name, $commands)) {
-                        $commands[$name] = $command_obj;
+                        // The $name property is a second name. It is kept apart from the list,
+                        // so that the list holds every command once, under its class name.
+                        $name = mb_strtolower($command_obj->getName());
+                        if (trim($name) !== '') {
+                            $by_name[$name] ??= $command_obj;
+                        }
                     }
-                    $aliases[$command] ??= $command_obj;
                 }
             } catch (Exception $e) {
                 throw new TelegramException('Error getting commands from path: ' . $path, 0, $e);
             }
         }
 
-        // Aliases only take names that no $name property claimed.
-        return $commands + $aliases;
+        // A class name wins over the $name property of another class.
+        $this->commands_objects_by_name = array_diff_key($by_name, $commands);
+
+        return $commands;
     }
 
     /**
@@ -362,11 +370,8 @@ class Telegram
 
         $auth    = $this->ucFirstUnicode($auth);
 
-        // First, check for directly assigned command class, by name and then by alias.
-        $command_class = $this->command_classes[$auth][$command]
-            ?? $this->command_class_aliases[$auth][$command]
-            ?? null;
-        if ($command_class) {
+        // First, check for directly assigned command class.
+        if ($command_class = $this->command_classes[$auth][$command] ?? null) {
             return $command_class;
         }
 
@@ -403,6 +408,55 @@ class Telegram
             return $this->commands_objects[$command];
         }
 
+        if ($filepath !== '') {
+            return $this->createCommandObject($command, $filepath, false);
+        }
+
+        // PHP finds classes case-insensitively, so /foobar can load FooBarCommand:
+        // outside a command file, accept a class only for a name it answers to.
+        // The names that the $name properties and the class names of added classes
+        // bring come last, so that they take no name from a class that had it before.
+        return $this->createCommandObject($command, '', true)
+            ?? $this->createAddedCommandObjectByClassName($command)
+            ?? $this->commands_objects_by_name[$command]
+            ?? null;
+    }
+
+    /**
+     * Create the object of a command from a class added with addCommandClass(),
+     * by the name that its class name gives it
+     *
+     * @param string $command Lowercase command name
+     *
+     * @return Command|null
+     */
+    protected function createAddedCommandObjectByClassName(string $command): ?Command
+    {
+        $which = [Command::AUTH_SYSTEM];
+        $this->isAdmin() && $which[] = Command::AUTH_ADMIN;
+        $which[] = Command::AUTH_USER;
+
+        foreach ($which as $auth) {
+            if ($command_class = $this->command_class_aliases[$auth][$command] ?? null) {
+                return new $command_class($this, $this->update);
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Create the object of a command from a class added with addCommandClass() by its $name
+     * property, from the class of a command file or from a class in a default namespace
+     *
+     * @param string $command    Lowercase command name
+     * @param string $filepath   Path to the command file
+     * @param bool   $check_name Accept a class only when the command is one of its names
+     *
+     * @return Command|null
+     */
+    protected function createCommandObject(string $command, string $filepath, bool $check_name): ?Command
+    {
         $which = [Command::AUTH_SYSTEM];
         $this->isAdmin() && $which[] = Command::AUTH_ADMIN;
         $which[] = Command::AUTH_USER;
@@ -413,9 +467,7 @@ class Telegram
             if ($command_class) {
                 $command_obj = new $command_class($this, $this->update);
 
-                // PHP finds classes case-insensitively, so /foobar can load FooBarCommand:
-                // outside a command file, accept a class only for a name it answers to.
-                if ($filepath === '' && !in_array($command, $this->getCommandNames($command_obj), true)) {
+                if ($check_name && !in_array($command, $this->getCommandNames($command_obj), true)) {
                     continue;
                 }
 
@@ -428,6 +480,55 @@ class Telegram
                 if ($auth === Command::AUTH_USER && $command_obj instanceof UserCommand) {
                     return $command_obj;
                 }
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Get the command that handles an update type or a message type
+     *
+     * A system command from the commands paths is found by its class name, written
+     * ChatmemberCommand or ChatMemberCommand, or by its $name property. Any other
+     * command is found the way it was before a command answered its $name: by the
+     * class name ChatmemberCommand, which PHP matches case-insensitively.
+     *
+     * @param string $type         For example chat_member
+     * @param bool   $message_type Whether this is the type of a message, not of an update
+     *
+     * @return Command|null
+     */
+    protected function getCommandObjectForType(string $type, bool $message_type): ?Command
+    {
+        $command = mb_strtolower($this->getCommandFromType($type));
+        $names   = array_unique([$command, $type]);
+
+        foreach ([$this->commands_objects, $this->commands_objects_by_name] as $loaded) {
+            foreach ($names as $name) {
+                if (($loaded[$name] ?? null) instanceof SystemCommand) {
+                    return $loaded[$name];
+                }
+            }
+        }
+
+        // An update type reaches any command that is listed under its name, a message type does not.
+        if (!$message_type && isset($this->commands_objects[$command])) {
+            return $this->commands_objects[$command];
+        }
+
+        // As before, a class in a default namespace or a class added with addCommandClass() by its
+        // $name. Nobody types the name of a type, so it may match the class name case-insensitively.
+        if ($command_obj = $this->createCommandObject($command, '', false)) {
+            return $command_obj;
+        }
+
+        // A system command added with addCommandClass(), by the same names as one from the commands paths.
+        foreach ($names as $name) {
+            $command_obj = ($name !== $command ? $this->createCommandObject($name, '', false) : null)
+                ?? $this->createAddedCommandObjectByClassName($name);
+            if ($command_obj instanceof SystemCommand) {
+                return $command_obj;
             }
         }
 
@@ -677,6 +778,10 @@ class Telegram
         //If all else fails, it's a generic message.
         $command = self::GENERIC_MESSAGE_COMMAND;
 
+        // The command of a type is looked up here, the command of a name by executeCommand().
+        $by_type     = false;
+        $command_obj = null;
+
         $update_type = $this->update->getUpdateType();
         if ($update_type === 'message') {
             $message = $this->update->getMessage();
@@ -685,7 +790,11 @@ class Telegram
             // Let's check if the message object has the type field we're looking for...
             $command_tmp = $type === 'command' ? $message->getCommand() : $this->getCommandFromType($type);
             // ...and if a fitting command class is available.
-            $command_obj = $command_tmp ? $this->getCommandObject($command_tmp) : null;
+            if ($type === 'command') {
+                $command_obj = $command_tmp ? $this->getCommandObject($command_tmp) : null;
+            } else {
+                $command_obj = $this->getCommandObjectForType($type, true);
+            }
 
             // Empty usage string denotes a non-executable command.
             // @see https://github.com/php-telegram-bot/core/issues/772#issuecomment-388616072
@@ -694,9 +803,12 @@ class Telegram
                 || ($command_obj !== null && $command_obj->getUsage() !== '')
             ) {
                 $command = $command_tmp;
+                $by_type = $type !== 'command';
             }
         } elseif ($update_type !== null) {
-            $command = $this->getCommandFromType($update_type);
+            $command     = $this->getCommandFromType($update_type);
+            $command_obj = $this->getCommandObjectForType($update_type, false);
+            $by_type     = true;
         }
 
         //Make sure we don't try to process update that was already processed
@@ -707,6 +819,10 @@ class Telegram
         }
 
         DB::insertRequest($this->update);
+
+        if ($by_type) {
+            return $this->executeCommandObject($command, $command_obj);
+        }
 
         return $this->executeCommand($command);
     }
@@ -723,11 +839,26 @@ class Telegram
     {
         $command = mb_strtolower($command);
 
-        $command_obj = $this->commands_objects[$command] ?? $this->getCommandObject($command);
+        return $this->executeCommandObject(
+            $command,
+            $this->commands_objects[$command] ?? $this->getCommandObject($command)
+        );
+    }
 
+    /**
+     * Execute the command object found for a command, or the generic command without one
+     *
+     * @param string       $command
+     * @param Command|null $command_obj
+     *
+     * @return ServerResponse
+     * @throws TelegramException
+     */
+    protected function executeCommandObject(string $command, ?Command $command_obj): ServerResponse
+    {
         if (!$command_obj || !$command_obj->isEnabled()) {
             //Failsafe in case the Generic command can't be found
-            if ($command === self::GENERIC_COMMAND) {
+            if (mb_strtolower($command) === self::GENERIC_COMMAND) {
                 throw new TelegramException('Generic command missing!');
             }
 
