@@ -5,12 +5,15 @@ Exclamation symbols (:exclamation:) note something of importance e.g. breaking c
 
 ## [Unreleased]
 ### Notes
-- [:ledger: View file changes][Unreleased]
+- [:ledger: View file changes][Unreleased] ∙ [:page_with_curl: DB migration script][unreleased-sql-migration]
 ### Added
+- Bot API 7.2: business accounts (`business_connection`, `business_message`, `edited_business_message` and `deleted_business_messages` updates, `getBusinessConnection`), mixed-format sticker sets (`InputSticker::getFormat()`, `replaceStickerInSet`), shared users and chats with name, username and photo, and the new fields of `Chat`, `Message` and `User`. The new updates are stored in the new tables `business_connection`, `business_message` and `deleted_business_messages`; a business message is not stored in `message` and its chat is not stored in `chat`, because their identifiers can repeat those of the bot's own chats. (@akalongman)
 ### Changed
 - :exclamation: A command answers its `$name` property and the name built from its class name (`FooBarCommand` is `/foo_bar`), whatever its namespace and whether it was loaded from a commands path or added with `addCommandClass()`. Before, a class from a commands path ignored `$name`, and a class added with `addCommandClass()` ignored its class name. These second names take no name from a class that already answers it: when a `$name` and the class name of another class give the same name, the class name wins. `getCommandsList()` still lists every command once, under its class name. A class no longer answers a command that only matches its class name case-insensitively: `/foobar` reaches `FooBarCommand` only when its `$name` is `foobar`. Update types and message types are not affected by this. (@akalongman) (#1517)
 ### Deprecated
+- `UsersShared::getUserIds()`, as Bot API 7.2 replaced the field `user_ids` with `users`; it now returns the identifiers from `users`. Use `UsersShared::getUsers()`. (@akalongman)
 ### Removed
+- Bot API 7.2: `StickerSet::getIsAnimated()` and `StickerSet::getIsVideo()` from the documented getters, as Telegram no longer sends these fields. (@akalongman)
 ### Fixed
 - A system command in a custom namespace now receives the updates and messages of the type it is named after, whether its class is written `NewchatmembersCommand` or `NewChatMembersCommand`, or its `$name` is `newchatmembers`. (@akalongman) (#1517)
 ### Security
@@ -764,6 +767,7 @@ Exclamation symbols (:exclamation:) note something of importance e.g. breaking c
 [Tidelift]: https://tidelift.com/subscription/pkg/packagist-longman-telegram-bot?utm_source=packagist-longman-telegram-bot&utm_medium=referral&utm_campaign=changelog
 
 [Unreleased]: https://github.com/php-telegram-bot/core/compare/master...dev
+[unreleased-sql-migration]: https://github.com/php-telegram-bot/core/tree/dev/utils/db-schema-update/0.85.1-unreleased.sql
 [0.85.1]: https://github.com/php-telegram-bot/core/compare/0.85.0...0.85.1
 [0.85.0]: https://github.com/php-telegram-bot/core/compare/0.84.0...0.85.0
 [0.84.0]: https://github.com/php-telegram-bot/core/compare/0.83.1...0.84.0

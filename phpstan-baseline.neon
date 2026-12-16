@@ -129,7 +129,7 @@ parameters:
 		-
 			message: '#^If condition is always true\.$#'
 			identifier: if.alwaysTrue
-			count: 23
+			count: 26
 			path: src/DB.php
 
 		-
@@ -141,7 +141,7 @@ parameters:
 		-
 			message: '#^Left side of && is always true\.$#'
 			identifier: booleanAnd.leftAlwaysTrue
-			count: 18
+			count: 22
 			path: src/DB.php
 
 		-
@@ -457,13 +457,13 @@ parameters:
 			path: src/Entities/ServerResponse.php
 
 		-
-			message: '#^PHPDoc tag @return with type Longman\\TelegramBot\\Entities\\BotDescription\|Longman\\TelegramBot\\Entities\\BotName\|Longman\\TelegramBot\\Entities\\BotShortDescription\|Longman\\TelegramBot\\Entities\\Chat\|Longman\\TelegramBot\\Entities\\ChatAdministratorRights\|Longman\\TelegramBot\\Entities\\ChatMember\\ChatMember\|Longman\\TelegramBot\\Entities\\File\|Longman\\TelegramBot\\Entities\\MenuButton\|Longman\\TelegramBot\\Entities\\Message\|Longman\\TelegramBot\\Entities\\Poll\|Longman\\TelegramBot\\Entities\\SentWebAppMessage\|Longman\\TelegramBot\\Entities\\StickerSet\|Longman\\TelegramBot\\Entities\\User\|Longman\\TelegramBot\\Entities\\UserProfilePhotos\|Longman\\TelegramBot\\Entities\\WebhookInfo is not subtype of native type Longman\\TelegramBot\\Entities\\Entity\.$#'
+			message: '#^PHPDoc tag @return with type Longman\\TelegramBot\\Entities\\BotDescription\|Longman\\TelegramBot\\Entities\\BotName\|Longman\\TelegramBot\\Entities\\BotShortDescription\|Longman\\TelegramBot\\Entities\\BusinessConnection\|Longman\\TelegramBot\\Entities\\Chat\|Longman\\TelegramBot\\Entities\\ChatAdministratorRights\|Longman\\TelegramBot\\Entities\\ChatMember\\ChatMember\|Longman\\TelegramBot\\Entities\\File\|Longman\\TelegramBot\\Entities\\MenuButton\|Longman\\TelegramBot\\Entities\\Message\|Longman\\TelegramBot\\Entities\\Poll\|Longman\\TelegramBot\\Entities\\SentWebAppMessage\|Longman\\TelegramBot\\Entities\\StickerSet\|Longman\\TelegramBot\\Entities\\User\|Longman\\TelegramBot\\Entities\\UserProfilePhotos\|Longman\\TelegramBot\\Entities\\WebhookInfo is not subtype of native type Longman\\TelegramBot\\Entities\\Entity\.$#'
 			identifier: return.phpDocType
 			count: 1
 			path: src/Entities/ServerResponse.php
 
 		-
-			message: '#^Method Longman\\TelegramBot\\Entities\\Update\:\:getUpdateContent\(\) should return Longman\\TelegramBot\\Entities\\CallbackQuery\|Longman\\TelegramBot\\Entities\\ChatBoostRemoved\|Longman\\TelegramBot\\Entities\\ChatBoostUpdated\|Longman\\TelegramBot\\Entities\\ChatJoinRequest\|Longman\\TelegramBot\\Entities\\ChatMemberUpdated\|Longman\\TelegramBot\\Entities\\ChosenInlineResult\|Longman\\TelegramBot\\Entities\\InlineQuery\|Longman\\TelegramBot\\Entities\\Message\|Longman\\TelegramBot\\Entities\\MessageReactionCountUpdated\|Longman\\TelegramBot\\Entities\\MessageReactionUpdated\|Longman\\TelegramBot\\Entities\\Payments\\PreCheckoutQuery\|Longman\\TelegramBot\\Entities\\Payments\\ShippingQuery\|Longman\\TelegramBot\\Entities\\Poll\|Longman\\TelegramBot\\Entities\\PollAnswer but returns null\.$#'
+			message: '#^Method Longman\\TelegramBot\\Entities\\Update\:\:getUpdateContent\(\) should return Longman\\TelegramBot\\Entities\\BusinessConnection\|Longman\\TelegramBot\\Entities\\BusinessMessagesDeleted\|Longman\\TelegramBot\\Entities\\CallbackQuery\|Longman\\TelegramBot\\Entities\\ChatBoostRemoved\|Longman\\TelegramBot\\Entities\\ChatBoostUpdated\|Longman\\TelegramBot\\Entities\\ChatJoinRequest\|Longman\\TelegramBot\\Entities\\ChatMemberUpdated\|Longman\\TelegramBot\\Entities\\ChosenInlineResult\|Longman\\TelegramBot\\Entities\\InlineQuery\|Longman\\TelegramBot\\Entities\\Message\|Longman\\TelegramBot\\Entities\\MessageReactionCountUpdated\|Longman\\TelegramBot\\Entities\\MessageReactionUpdated\|Longman\\TelegramBot\\Entities\\Payments\\PreCheckoutQuery\|Longman\\TelegramBot\\Entities\\Payments\\ShippingQuery\|Longman\\TelegramBot\\Entities\\Poll\|Longman\\TelegramBot\\Entities\\PollAnswer but returns null\.$#'
 			identifier: return.type
 			count: 1
 			path: src/Entities/Update.php
