@@ -95,6 +95,18 @@ class Telegram
     ];
 
     /**
+     * Custom command classes by the alias built from their class name,
+     * for classes whose $name property sets a different name
+     *
+     * @var array
+     */
+    protected $command_class_aliases = [
+        Command::AUTH_USER   => [],
+        Command::AUTH_ADMIN  => [],
+        Command::AUTH_SYSTEM => [],
+    ];
+
+    /**
      * Custom commands objects
      *
      * @var array
@@ -277,6 +289,8 @@ class Telegram
     public function getCommandsList(): array
     {
         $commands = [];
+        $aliases  = [];
+        $seen     = [];
 
         foreach ($this->commands_paths as $path) {
             try {
@@ -297,24 +311,33 @@ class Telegram
                         continue;
                     }
 
-                    // Already registered
-                    if (array_key_exists($command, $commands)) {
+                    // A file of this name was loaded from an earlier path
+                    if (isset($seen[$command])) {
                         continue;
                     }
+                    $seen[$command] = true;
 
                     require_once $file->getPathname();
 
                     $command_obj = $this->getCommandObject($command, $file->getPathname());
-                    if ($command_obj instanceof Command) {
-                        $commands[$command] = $command_obj;
+                    if (!$command_obj instanceof Command) {
+                        continue;
                     }
+
+                    // The $name property claims its name first, the class name is an alias.
+                    $name = mb_strtolower($command_obj->getName());
+                    if (trim($name) !== '' && !array_key_exists($name, $commands)) {
+                        $commands[$name] = $command_obj;
+                    }
+                    $aliases[$command] ??= $command_obj;
                 }
             } catch (Exception $e) {
                 throw new TelegramException('Error getting commands from path: ' . $path, 0, $e);
             }
         }
 
-        return $commands;
+        // Aliases only take names that no $name property claimed.
+        return $commands + $aliases;
     }
 
     /**
@@ -339,8 +362,11 @@ class Telegram
 
         $auth    = $this->ucFirstUnicode($auth);
 
-        // First, check for directly assigned command class.
-        if ($command_class = $this->command_classes[$auth][$command] ?? null) {
+        // First, check for directly assigned command class, by name and then by alias.
+        $command_class = $this->command_classes[$auth][$command]
+            ?? $this->command_class_aliases[$auth][$command]
+            ?? null;
+        if ($command_class) {
             return $command_class;
         }
 
@@ -371,6 +397,8 @@ class Telegram
      */
     public function getCommandObject(string $command, string $filepath = ''): ?Command
     {
+        $command = mb_strtolower($command);
+
         if (isset($this->commands_objects[$command])) {
             return $this->commands_objects[$command];
         }
@@ -384,6 +412,12 @@ class Telegram
 
             if ($command_class) {
                 $command_obj = new $command_class($this, $this->update);
+
+                // PHP finds classes case-insensitively, so /foobar can load FooBarCommand:
+                // outside a command file, accept a class only for a name it answers to.
+                if ($filepath === '' && !in_array($command, $this->getCommandNames($command_obj), true)) {
+                    continue;
+                }
 
                 if ($auth === Command::AUTH_SYSTEM && $command_obj instanceof SystemCommand) {
                     return $command_obj;
@@ -842,9 +876,15 @@ class Telegram
         $command_object->isUserCommand() && $auth = Command::AUTH_USER;
 
         if ($auth) {
-            $command = mb_strtolower($command_object->getName());
+            $names   = $this->getCommandNames($command_object);
+            $command = array_shift($names);
 
-            $this->command_classes[$auth][$command] = $command_class;
+            if ($command !== null) {
+                $this->command_classes[$auth][$command] = $command_class;
+            }
+            foreach ($names as $alias) {
+                $this->command_class_aliases[$auth][$alias] = $command_class;
+            }
         }
 
         return $this;
@@ -1376,6 +1416,32 @@ class Telegram
     public function getWebhookSecretToken(): string
     {
         return $this->webhook_secret_token;
+    }
+
+    /**
+     * Get the names a command answers to: its $name property, when set, then
+     * the alias built from its class name, both lowercase.
+     *
+     * @param Command $command_obj
+     *
+     * @return string[] for example ['foobar', 'foo_bar'] for FooBarCommand with $name 'foobar'
+     */
+    protected function getCommandNames(Command $command_obj): array
+    {
+        $names = [];
+
+        $name = mb_strtolower($command_obj->getName());
+        if (trim($name) !== '') {
+            $names[] = $name;
+        }
+
+        $class = get_class($command_obj);
+        $alias = $this->classNameToCommandName(substr($class, (int) strrpos('\\' . $class, '\\')));
+        if ($alias !== null && $alias !== '' && !in_array($alias, $names, true)) {
+            $names[] = $alias;
+        }
+
+        return $names;
     }
 
     /**

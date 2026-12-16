@@ -575,6 +575,8 @@ $telegram->addCommandClass(MyCommand::class);
 //$telegram->addCommandClasses([MyCommand::class, MyOtherCommand::class]);
 ```
 
+Either way, a command answers to two names: the `$name` property of its class, and the name built from its class name, with an underscore before each inner capital (`FooBarCommand` is `/foo_bar`). A `FooBarCommand` with `protected $name = 'foobar';` answers both `/foobar` and `/foo_bar`. When a `$name` property and another class's class name give the same name, the `$name` property wins.
+
 ### Commands Configuration
 
 With this method you can set some command specific parameters, for example:
