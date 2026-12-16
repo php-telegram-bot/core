@@ -37,7 +37,7 @@ class Telegram
      *
      * @var string
      */
-    protected $version = '0.85.0';
+    protected $version = '0.85.1';
 
     /**
      * Telegram API key

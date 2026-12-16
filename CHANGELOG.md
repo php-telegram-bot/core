@@ -12,6 +12,16 @@ Exclamation symbols (:exclamation:) note something of importance e.g. breaking c
 ### Removed
 ### Fixed
 ### Security
+
+## [0.85.1] - 2026-12-16
+### Notes
+- [:ledger: View file changes][0.85.1]
+### Added
+### Changed
+### Deprecated
+### Removed
+### Fixed
+### Security
 - Admin commands could be run by any user once an admin had sent an update to the same process: a polling loop, a long-running worker, or one `getUpdates` batch. A webhook served by one PHP process per request is not affected. Bots that poll and have admins enabled should update. (@akalongman) ([GHSA-wprh-895p-jmc9](https://github.com/php-telegram-bot/core/security/advisories/GHSA-wprh-895p-jmc9))
 
 ## [0.85.0] - 2026-11-24
@@ -752,6 +762,7 @@ Exclamation symbols (:exclamation:) note something of importance e.g. breaking c
 [Tidelift]: https://tidelift.com/subscription/pkg/packagist-longman-telegram-bot?utm_source=packagist-longman-telegram-bot&utm_medium=referral&utm_campaign=changelog
 
 [Unreleased]: https://github.com/php-telegram-bot/core/compare/master...dev
+[0.85.1]: https://github.com/php-telegram-bot/core/compare/0.85.0...0.85.1
 [0.85.0]: https://github.com/php-telegram-bot/core/compare/0.84.0...0.85.0
 [0.84.0]: https://github.com/php-telegram-bot/core/compare/0.83.1...0.84.0
 [0.83.1]: https://github.com/php-telegram-bot/core/compare/0.83.0...0.83.1
