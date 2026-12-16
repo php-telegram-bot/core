@@ -52,8 +52,11 @@ use Longman\TelegramBot\Entities\Topics\GeneralForumTopicUnhidden;
  * @method TextQuote                              getQuote()                                  Optional. For replies that quote part of the original message, the quoted part of the message
  * @method Story                                  getReplyToStory()                           Optional. For replies to a story, the original story
  * @method User                                   getViaBot()                                 Optional. Bot through which the message was sent
+ * @method User                                   getSenderBusinessBot()                      Optional. The bot that actually sent the message on behalf of the business account. Available only for outgoing messages sent on behalf of the connected business account.
+ * @method string                                 getBusinessConnectionId()                   Optional. Unique identifier of the business connection from which the message was received. If non-empty, the message belongs to a chat of the corresponding business account that is independent from any potential bot chat which might share the same identifier.
  * @method int                                    getEditDate()                               Optional. Date the message was last edited in Unix time
  * @method bool                                   getHasProtectedContent()                    Optional. True, if the message can't be forwarded
+ * @method bool                                   getIsFromOffline()                          Optional. True, if the message was sent by an implicit action, for example, as an away or a greeting business message, or as a scheduled message
  * @method string                                 getMediaGroupId()                           Optional. The unique identifier of a media message group this message belongs to
  * @method string                                 getAuthorSignature()                        Optional. Signature of the post author for messages in channels
  * @method LinkPreviewOptions                     getLinkPreviewOptions()                     Optional. Options used for link preview generation for the message, if it is a text message and link preview options were changed
@@ -131,6 +134,7 @@ class Message extends Entity implements MaybeInaccessibleMessage
             'quote'                             => TextQuote::class,
             'reply_to_story'                    => Story::class,
             'via_bot'                           => User::class,
+            'sender_business_bot'               => User::class,
             'link_preview_options'              => LinkPreviewOptions::class,
             'entities'                          => [MessageEntity::class],
             'animation'                         => Animation::class,

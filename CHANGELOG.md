@@ -5,11 +5,14 @@ Exclamation symbols (:exclamation:) note something of importance e.g. breaking c
 
 ## [Unreleased]
 ### Notes
-- [:ledger: View file changes][Unreleased]
+- [:ledger: View file changes][Unreleased] ∙ [:page_with_curl: DB migration script][unreleased-sql-migration]
 ### Added
+- Bot API 7.2: business accounts (`business_connection`, `business_message`, `edited_business_message` and `deleted_business_messages` updates, `getBusinessConnection`), mixed-format sticker sets (`InputSticker::getFormat()`, `replaceStickerInSet`), shared users and chats with name, username and photo, and the new fields of `Chat`, `Message` and `User`. The new updates are stored in the new tables `business_connection`, `business_message` and `deleted_business_messages`; a business message is not stored in `message`, because its identifiers can repeat those of the bot's own chats. (@akalongman)
 ### Changed
 ### Deprecated
+- `UsersShared::getUserIds()`, as Bot API 7.2 replaced the field `user_ids` with `users`; it now returns the identifiers from `users`. Use `UsersShared::getUsers()`. (@akalongman)
 ### Removed
+- Bot API 7.2: `StickerSet::getIsAnimated()` and `StickerSet::getIsVideo()` from the documented getters, as Telegram no longer sends these fields. (@akalongman)
 ### Fixed
 ### Security
 
@@ -751,6 +754,7 @@ Exclamation symbols (:exclamation:) note something of importance e.g. breaking c
 [Tidelift]: https://tidelift.com/subscription/pkg/packagist-longman-telegram-bot?utm_source=packagist-longman-telegram-bot&utm_medium=referral&utm_campaign=changelog
 
 [Unreleased]: https://github.com/php-telegram-bot/core/compare/master...dev
+[unreleased-sql-migration]: https://github.com/php-telegram-bot/core/tree/dev/utils/db-schema-update/0.85.0-unreleased.sql
 [0.85.0]: https://github.com/php-telegram-bot/core/compare/0.84.0...0.85.0
 [0.84.0]: https://github.com/php-telegram-bot/core/compare/0.83.1...0.84.0
 [0.83.1]: https://github.com/php-telegram-bot/core/compare/0.83.0...0.83.1

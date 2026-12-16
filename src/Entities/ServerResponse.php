@@ -103,7 +103,7 @@ class ServerResponse extends Entity
      * @param array  $result
      * @param string $bot_username
      *
-     * @return BotDescription|BotName|BotShortDescription|Chat|ChatAdministratorRights|ChatMember|File|Message|MenuButton|Poll|SentWebAppMessage|StickerSet|User|UserProfilePhotos|WebhookInfo
+     * @return BotDescription|BotName|BotShortDescription|BusinessConnection|Chat|ChatAdministratorRights|ChatMember|File|Message|MenuButton|Poll|SentWebAppMessage|StickerSet|User|UserProfilePhotos|WebhookInfo
      */
     private function createResultObject(array $result, string $bot_username): Entity
     {
@@ -113,6 +113,7 @@ class ServerResponse extends Entity
             'getUserProfilePhotos'            => UserProfilePhotos::class,
             'getFile'                         => File::class,
             'getChat'                         => Chat::class,
+            'getBusinessConnection'           => BusinessConnection::class,
             'getChatMember'                   => ChatMemberFactory::class,
             'getMyName'                       => BotName::class,
             'getMyDescription'                => BotDescription::class,

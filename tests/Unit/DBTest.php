@@ -232,4 +232,119 @@ class DBTest extends TestCase
             'Rows left in telegram_update'
         );
     }
+
+    /**
+     * A business connection is stored, and a later update of the same connection updates its row.
+     */
+    public function testInsertBusinessConnectionUpdate(): void
+    {
+        $connection = [
+            'id'           => 'conn-1',
+            'user'         => ['id' => 111, 'is_bot' => false, 'first_name' => 'Owner'],
+            'user_chat_id' => 111,
+            'date'         => time(),
+            'can_reply'    => true,
+            'is_enabled'   => true,
+        ];
+
+        self::assertTrue(DB::insertRequest(new Update(['update_id' => 2001, 'business_connection' => $connection], 'testbot')));
+        self::assertTrue(DB::insertRequest(new Update([
+            'update_id'           => 2002,
+            'business_connection' => ['is_enabled' => false] + $connection,
+        ], 'testbot')));
+
+        $rows = DB::getPdo()->query('SELECT `id`, `user_id`, `can_reply`, `is_enabled` FROM `business_connection`')->fetchAll();
+        self::assertCount(1, $rows);
+        self::assertSame('conn-1', $rows[0]['id']);
+        self::assertEquals(111, $rows[0]['user_id']);
+        self::assertEquals(1, $rows[0]['can_reply']);
+        self::assertEquals(0, $rows[0]['is_enabled']);
+
+        $update_ids = DB::getPdo()->query("SELECT `id` FROM `telegram_update` WHERE `business_connection_id` = 'conn-1' ORDER BY `id`")->fetchAll(\PDO::FETCH_COLUMN);
+        self::assertEquals([2001, 2002], $update_ids);
+    }
+
+    /**
+     * A business message has its own table, so one whose chat and message identifiers equal
+     * those of a message in the bot's own chat is stored next to it.
+     */
+    public function testInsertBusinessMessagesKeepsThemApartFromBotMessages(): void
+    {
+        $bot_message = [
+            'message_id' => 5,
+            'from'       => ['id' => 222, 'is_bot' => false, 'first_name' => 'Customer'],
+            'chat'       => ['id' => 222, 'type' => 'private', 'first_name' => 'Customer'],
+            'date'       => time(),
+            'text'       => 'to the bot',
+        ];
+        $business_message = [
+            'business_connection_id' => 'conn-1',
+            'sender_business_bot'    => ['id' => 999, 'is_bot' => true, 'first_name' => 'Bot'],
+            'from'                   => ['id' => 111, 'is_bot' => false, 'first_name' => 'Owner'],
+            'is_from_offline'        => true,
+            'text'                   => 'to the business',
+        ] + $bot_message;
+
+        self::assertTrue(DB::insertRequest(new Update(['update_id' => 2011, 'message' => $bot_message], 'testbot')));
+        self::assertTrue(DB::insertRequest(new Update(['update_id' => 2012, 'business_message' => $business_message], 'testbot')));
+        self::assertTrue(DB::insertRequest(new Update([
+            'update_id'               => 2013,
+            'edited_business_message' => ['edit_date' => time(), 'text' => 'edited'] + $business_message,
+        ], 'testbot')));
+
+        self::assertSame('to the bot', DB::getPdo()->query('SELECT `text` FROM `message` WHERE `chat_id` = 222 AND `id` = 5')->fetchColumn());
+
+        $rows = DB::getPdo()->query('
+            SELECT `id`, `business_connection_id`, `chat_id`, `message_id`, `user_id`, `sender_business_bot`, `is_from_offline`, `edit_date`, `text`, `message`
+            FROM `business_message`
+            ORDER BY `id`
+        ')->fetchAll();
+        self::assertCount(2, $rows);
+        self::assertSame('conn-1', $rows[0]['business_connection_id']);
+        self::assertEquals(222, $rows[0]['chat_id']);
+        self::assertEquals(5, $rows[0]['message_id']);
+        self::assertEquals(111, $rows[0]['user_id']);
+        self::assertEquals(999, $rows[0]['sender_business_bot']);
+        self::assertEquals(1, $rows[0]['is_from_offline']);
+        self::assertNull($rows[0]['edit_date']);
+        self::assertSame('to the business', $rows[0]['text']);
+        self::assertSame('to the business', json_decode($rows[0]['message'], true)['text']);
+        self::assertNotNull($rows[1]['edit_date']);
+        self::assertSame('edited', $rows[1]['text']);
+
+        $update_rows = DB::getPdo()->query('
+            SELECT `id`, `chat_id`, `message_id`, `business_message_id`, `edited_business_message_id`
+            FROM `telegram_update`
+            ORDER BY `id`
+        ')->fetchAll();
+        self::assertCount(3, $update_rows);
+        self::assertEquals(5, $update_rows[0]['message_id']);
+        self::assertNull($update_rows[1]['message_id']);
+        self::assertEquals(222, $update_rows[1]['chat_id']);
+        self::assertEquals($rows[0]['id'], $update_rows[1]['business_message_id']);
+        self::assertEquals($rows[1]['id'], $update_rows[2]['edited_business_message_id']);
+
+        self::assertEquals(1, DB::getPdo()->query('SELECT COUNT(*) FROM `user` WHERE `id` = 999')->fetchColumn());
+    }
+
+    public function testInsertDeletedBusinessMessagesUpdate(): void
+    {
+        self::assertTrue(DB::insertRequest(new Update([
+            'update_id'                 => 2021,
+            'deleted_business_messages' => [
+                'business_connection_id' => 'conn-1',
+                'chat'                   => ['id' => 222, 'type' => 'private', 'first_name' => 'Customer'],
+                'message_ids'            => [5, 6],
+            ],
+        ], 'testbot')));
+
+        $row = DB::getPdo()->query('SELECT `id`, `business_connection_id`, `chat_id`, `message_ids` FROM `deleted_business_messages`')->fetch();
+        self::assertSame('conn-1', $row['business_connection_id']);
+        self::assertEquals(222, $row['chat_id']);
+        self::assertSame([5, 6], json_decode($row['message_ids'], true));
+
+        $update_row = DB::getPdo()->query('SELECT `chat_id`, `deleted_business_messages_id` FROM `telegram_update` WHERE `id` = 2021')->fetch();
+        self::assertEquals(222, $update_row['chat_id']);
+        self::assertEquals($row['id'], $update_row['deleted_business_messages_id']);
+    }
 }

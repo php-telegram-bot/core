@@ -12,6 +12,8 @@
 
 namespace Longman\TelegramBot;
 
+use Longman\TelegramBot\Entities\BusinessConnection;
+use Longman\TelegramBot\Entities\BusinessMessagesDeleted;
 use Longman\TelegramBot\Entities\CallbackQuery;
 use Longman\TelegramBot\Entities\Chat;
 use Longman\TelegramBot\Entities\ChatBoostRemoved;
@@ -156,13 +158,16 @@ class DB
     protected static function defineTables(): void
     {
         $tables = [
+            'business_connection',
             'callback_query',
             'chat',
             'chat_boost_updated',
             'chat_boost_removed',
             'chat_join_request',
             'chat_member_updated',
+            'business_message',
             'chosen_inline_result',
+            'deleted_business_messages',
             'edited_message',
             'inline_query',
             'message',
@@ -354,9 +359,13 @@ class DB
         ?string $chat_join_request_id = null,
         ?string $chat_boost_updated_id = null,
         ?string $chat_boost_removed_id = null,
+        ?string $business_connection_id = null,
+        ?string $business_message_id = null,
+        ?string $edited_business_message_id = null,
+        ?string $deleted_business_messages_id = null,
     ): ?bool {
-        if ($message_id === null && $edited_message_id === null && $channel_post_id === null && $edited_channel_post_id === null && $message_reaction_id === null && $message_reaction_count_id === null && $inline_query_id === null && $chosen_inline_result_id === null && $callback_query_id === null && $shipping_query_id === null && $pre_checkout_query_id === null && $poll_id === null && $poll_answer_poll_id === null && $my_chat_member_updated_id === null && $chat_member_updated_id === null && $chat_join_request_id === null && $chat_boost_updated_id === null && $chat_boost_removed_id === null) {
-            throw new TelegramException('message_id, edited_message_id, channel_post_id, edited_channel_post_id, message_reaction_id, message_reaction_count_id, inline_query_id, chosen_inline_result_id, callback_query_id, shipping_query_id, pre_checkout_query_id, poll_id, poll_answer_poll_id, my_chat_member_updated_id, chat_member_updated_id, chat_join_request_id, chat_boost_updated_id, chat_boost_removed_id are all null');
+        if ($message_id === null && $edited_message_id === null && $channel_post_id === null && $edited_channel_post_id === null && $message_reaction_id === null && $message_reaction_count_id === null && $inline_query_id === null && $chosen_inline_result_id === null && $callback_query_id === null && $shipping_query_id === null && $pre_checkout_query_id === null && $poll_id === null && $poll_answer_poll_id === null && $my_chat_member_updated_id === null && $chat_member_updated_id === null && $chat_join_request_id === null && $chat_boost_updated_id === null && $chat_boost_removed_id === null && $business_connection_id === null && $business_message_id === null && $edited_business_message_id === null && $deleted_business_messages_id === null) {
+            throw new TelegramException('message_id, edited_message_id, channel_post_id, edited_channel_post_id, message_reaction_id, message_reaction_count_id, inline_query_id, chosen_inline_result_id, callback_query_id, shipping_query_id, pre_checkout_query_id, poll_id, poll_answer_poll_id, my_chat_member_updated_id, chat_member_updated_id, chat_join_request_id, chat_boost_updated_id, chat_boost_removed_id, business_connection_id, business_message_id, edited_business_message_id, deleted_business_messages_id are all null');
         }
 
         if (!self::isDbConnected()) {
@@ -372,14 +381,16 @@ class DB
                     `inline_query_id`, `chosen_inline_result_id`,
                     `callback_query_id`, `shipping_query_id`, `pre_checkout_query_id`,
                     `poll_id`, `poll_answer_poll_id`, `my_chat_member_updated_id`, `chat_member_updated_id`,
-                    `chat_join_request_id`, `chat_boost_updated_id`, `chat_boost_removed_id`
+                    `chat_join_request_id`, `chat_boost_updated_id`, `chat_boost_removed_id`,
+                    `business_connection_id`, `business_message_id`, `edited_business_message_id`, `deleted_business_messages_id`
                 ) VALUES (
                     :id, :chat_id, :message_id, :edited_message_id,
                     :channel_post_id, :edited_channel_post_id, :message_reaction_id, :message_reaction_count_id,
                     :inline_query_id, :chosen_inline_result_id,
                     :callback_query_id, :shipping_query_id, :pre_checkout_query_id,
                     :poll_id, :poll_answer_poll_id, :my_chat_member_updated_id, :chat_member_updated_id,
-                    :chat_join_request_id, :chat_boost_updated_id, :chat_boost_removed_id
+                    :chat_join_request_id, :chat_boost_updated_id, :chat_boost_removed_id,
+                    :business_connection_id, :business_message_id, :edited_business_message_id, :deleted_business_messages_id
                 )
             ');
 
@@ -403,6 +414,10 @@ class DB
             $sth->bindValue(':chat_join_request_id', $chat_join_request_id);
             $sth->bindValue(':chat_boost_updated_id', $chat_boost_updated_id);
             $sth->bindValue(':chat_boost_removed_id', $chat_boost_removed_id);
+            $sth->bindValue(':business_connection_id', $business_connection_id);
+            $sth->bindValue(':business_message_id', $business_message_id);
+            $sth->bindValue(':edited_business_message_id', $edited_business_message_id);
+            $sth->bindValue(':deleted_business_messages_id', $deleted_business_messages_id);
 
             return $sth->execute();
         } catch (PDOException $e) {
@@ -578,6 +593,10 @@ class DB
         $chat_join_request_id      = null;
         $chat_boost_updated_id     = null;
         $chat_boost_removed_id     = null;
+        $business_connection_id       = null;
+        $business_message_id          = null;
+        $edited_business_message_id   = null;
+        $deleted_business_messages_id = null;
 
         if (($message = $update->getMessage()) && self::insertMessageRequest($message)) {
             $chat_id    = $message->getChat()->getId();
@@ -623,6 +642,18 @@ class DB
             $chat_boost_updated_id = self::$pdo->lastInsertId();
         } elseif (($chat_boost_removed = $update->getRemovedChatBoost()) && self::insertChatBoostRemovedRequest($chat_boost_removed)) {
             $chat_boost_removed_id = self::$pdo->lastInsertId();
+        } elseif (($business_connection = $update->getBusinessConnection()) && self::insertBusinessConnectionRequest($business_connection)) {
+            $business_connection_id = $business_connection->getId();
+        } elseif (($business_message = $update->getBusinessMessage()) && self::insertBusinessMessageRequest($business_message)) {
+            // Business messages are kept apart from `message`: their identifiers can repeat those of the bot's own chats.
+            $chat_id             = $business_message->getChat()->getId();
+            $business_message_id = self::$pdo->lastInsertId();
+        } elseif (($edited_business_message = $update->getEditedBusinessMessage()) && self::insertBusinessMessageRequest($edited_business_message)) {
+            $chat_id                    = $edited_business_message->getChat()->getId();
+            $edited_business_message_id = self::$pdo->lastInsertId();
+        } elseif (($deleted_business_messages = $update->getDeletedBusinessMessages()) && self::insertDeletedBusinessMessagesRequest($deleted_business_messages)) {
+            $chat_id                      = $deleted_business_messages->getChat()->getId();
+            $deleted_business_messages_id = self::$pdo->lastInsertId();
         } else {
             return false;
         }
@@ -648,6 +679,10 @@ class DB
             $chat_join_request_id,
             $chat_boost_updated_id,
             $chat_boost_removed_id,
+            $business_connection_id,
+            $business_message_id,
+            $edited_business_message_id,
+            $deleted_business_messages_id,
         );
     }
 
@@ -1251,6 +1286,168 @@ class DB
             $sth->bindValue(':boost_id', $chat_boost_removed->getBoostId());
             $sth->bindValue(':remove_date', self::getTimestamp($chat_boost_removed->getRemoveDate()));
             $sth->bindValue(':source', $chat_boost_removed->getSource());
+            $sth->bindValue(':created_at', $date);
+
+            return $sth->execute();
+        } catch (PDOException $e) {
+            throw new TelegramException($e->getMessage());
+        }
+    }
+
+    /**
+     * Insert or update a business connection
+     *
+     * A business connection is sent again whenever it changes, so the row of a known connection is updated.
+     *
+     * @param BusinessConnection $business_connection
+     *
+     * @return bool If the insert was successful
+     * @throws TelegramException
+     */
+    public static function insertBusinessConnectionRequest(BusinessConnection $business_connection): bool
+    {
+        if (!self::isDbConnected()) {
+            return false;
+        }
+
+        try {
+            $sth = self::$pdo->prepare('
+                INSERT INTO `' . TB_BUSINESS_CONNECTION . '`
+                (`id`, `user_id`, `user_chat_id`, `date`, `can_reply`, `is_enabled`, `created_at`, `updated_at`)
+                VALUES
+                (:id, :user_id, :user_chat_id, :date, :can_reply, :is_enabled, :created_at, :updated_at)
+                ON DUPLICATE KEY UPDATE
+                    `user_id`      = VALUES(`user_id`),
+                    `user_chat_id` = VALUES(`user_chat_id`),
+                    `date`         = VALUES(`date`),
+                    `can_reply`    = VALUES(`can_reply`),
+                    `is_enabled`   = VALUES(`is_enabled`),
+                    `updated_at`   = VALUES(`updated_at`)
+            ');
+
+            $date    = self::getTimestamp();
+            $user_id = null;
+
+            if ($user = $business_connection->getUser()) {
+                $user_id = $user->getId();
+                self::insertUser($user, $date);
+            }
+
+            $sth->bindValue(':id', $business_connection->getId());
+            $sth->bindValue(':user_id', $user_id);
+            $sth->bindValue(':user_chat_id', $business_connection->getUserChatId());
+            $sth->bindValue(':date', self::getTimestamp($business_connection->getDate()));
+            $sth->bindValue(':can_reply', $business_connection->getCanReply(), PDO::PARAM_INT);
+            $sth->bindValue(':is_enabled', $business_connection->getIsEnabled(), PDO::PARAM_INT);
+            $sth->bindValue(':created_at', $date);
+            $sth->bindValue(':updated_at', $date);
+
+            return $sth->execute();
+        } catch (PDOException $e) {
+            throw new TelegramException($e->getMessage());
+        }
+    }
+
+    /**
+     * Insert a new or edited message of a connected business account
+     *
+     * Business messages have their own table, because their identifiers are independent of the bot's own chats.
+     *
+     * @param Message $business_message
+     *
+     * @return bool If the insert was successful
+     * @throws TelegramException
+     */
+    public static function insertBusinessMessageRequest(Message $business_message): bool
+    {
+        if (!self::isDbConnected()) {
+            return false;
+        }
+
+        try {
+            $sth = self::$pdo->prepare('
+                INSERT INTO `' . TB_BUSINESS_MESSAGE . '`
+                (
+                    `business_connection_id`, `chat_id`, `message_id`, `user_id`, `sender_business_bot`, `date`, `edit_date`,
+                    `is_from_offline`, `text`, `caption`, `message`, `created_at`
+                ) VALUES (
+                    :business_connection_id, :chat_id, :message_id, :user_id, :sender_business_bot, :date, :edit_date,
+                    :is_from_offline, :text, :caption, :message, :created_at
+                )
+            ');
+
+            $date = self::getTimestamp($business_message->getDate());
+
+            // The chat is a private chat of the business account, so no user is linked to it in `user_chat`.
+            $chat = $business_message->getChat();
+            self::insertChat($chat, $date);
+
+            $user_id = null;
+            if ($user = $business_message->getFrom()) {
+                $user_id = $user->getId();
+                self::insertUser($user, $date);
+            }
+
+            $sender_business_bot_id = null;
+            if ($sender_business_bot = $business_message->getSenderBusinessBot()) {
+                $sender_business_bot_id = $sender_business_bot->getId();
+                self::insertUser($sender_business_bot, $date);
+            }
+
+            $edit_date = $business_message->getEditDate();
+
+            $sth->bindValue(':business_connection_id', $business_message->getBusinessConnectionId());
+            $sth->bindValue(':chat_id', $chat->getId());
+            $sth->bindValue(':message_id', $business_message->getMessageId());
+            $sth->bindValue(':user_id', $user_id);
+            $sth->bindValue(':sender_business_bot', $sender_business_bot_id);
+            $sth->bindValue(':date', $date);
+            $sth->bindValue(':edit_date', $edit_date ? self::getTimestamp($edit_date) : null);
+            $sth->bindValue(':is_from_offline', (int) $business_message->getIsFromOffline(), PDO::PARAM_INT);
+            $sth->bindValue(':text', $business_message->getText());
+            $sth->bindValue(':caption', $business_message->getCaption());
+            $sth->bindValue(':message', $business_message->toJson());
+            $sth->bindValue(':created_at', self::getTimestamp());
+
+            return $sth->execute();
+        } catch (PDOException $e) {
+            throw new TelegramException($e->getMessage());
+        }
+    }
+
+    /**
+     * Insert the deletion of messages from a connected business account
+     *
+     * @param BusinessMessagesDeleted $deleted_business_messages
+     *
+     * @return bool If the insert was successful
+     * @throws TelegramException
+     */
+    public static function insertDeletedBusinessMessagesRequest(BusinessMessagesDeleted $deleted_business_messages): bool
+    {
+        if (!self::isDbConnected()) {
+            return false;
+        }
+
+        try {
+            $sth = self::$pdo->prepare('
+                INSERT INTO `' . TB_DELETED_BUSINESS_MESSAGES . '`
+                (`business_connection_id`, `chat_id`, `message_ids`, `created_at`)
+                VALUES
+                (:business_connection_id, :chat_id, :message_ids, :created_at)
+            ');
+
+            $date    = self::getTimestamp();
+            $chat_id = null;
+
+            if ($chat = $deleted_business_messages->getChat()) {
+                $chat_id = $chat->getId();
+                self::insertChat($chat, $date);
+            }
+
+            $sth->bindValue(':business_connection_id', $deleted_business_messages->getBusinessConnectionId());
+            $sth->bindValue(':chat_id', $chat_id);
+            $sth->bindValue(':message_ids', json_encode($deleted_business_messages->getMessageIds() ?: []));
             $sth->bindValue(':created_at', $date);
 
             return $sth->execute();
