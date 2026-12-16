@@ -48,6 +48,22 @@ class BusinessTest extends TestCase
     }
 
     /**
+     * Bot API 9.0 replaced can_reply with the object rights: the getter reads whichever the connection carries.
+     */
+    public function testCanReplyIsReadFromRightsWhenTheFieldIsAbsent(): void
+    {
+        $connection = ['id' => 'conn-1', 'user_chat_id' => 111, 'date' => 1711843200, 'is_enabled' => true];
+
+        self::assertTrue((new BusinessConnection(['can_reply' => true] + $connection))->getCanReply());
+        self::assertFalse((new BusinessConnection(['can_reply' => false] + $connection))->getCanReply());
+        self::assertTrue((new BusinessConnection(['rights' => ['can_reply' => true]] + $connection))->getCanReply());
+        // A right that is not listed is not granted.
+        self::assertFalse((new BusinessConnection(['rights' => ['can_read_messages' => true]] + $connection))->getCanReply());
+        self::assertFalse((new BusinessConnection(['rights' => []] + $connection))->getCanReply());
+        self::assertNull((new BusinessConnection($connection))->getCanReply());
+    }
+
+    /**
      * Each new update type is detected and hydrated into its entity.
      */
     public function testBusinessUpdateTypes(): void

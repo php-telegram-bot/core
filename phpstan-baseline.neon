@@ -129,7 +129,7 @@ parameters:
 		-
 			message: '#^If condition is always true\.$#'
 			identifier: if.alwaysTrue
-			count: 27
+			count: 26
 			path: src/DB.php
 
 		-

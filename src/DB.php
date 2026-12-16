@@ -1352,6 +1352,7 @@ class DB
      * Insert a new or edited message of a connected business account
      *
      * Business messages have their own table, because their identifiers are independent of the bot's own chats.
+     * For the same reason the chat of a business message is not stored in the table of the bot's chats.
      *
      * @param Message $business_message
      *
@@ -1378,9 +1379,10 @@ class DB
 
             $date = self::getTimestamp($business_message->getDate());
 
-            // The chat is a private chat of the business account, so no user is linked to it in `user_chat`.
+            // The chat belongs to the business account, not to the bot, and has the identifier that the same person's
+            // chat with the bot has. So it gets no row in `chat`, where it would pass for a chat of the bot (see
+            // selectChats()), and no link in `user_chat`. The whole message, chat included, is kept as JSON.
             $chat = $business_message->getChat();
-            self::insertChat($chat, $date);
 
             $user_id = null;
             if ($user = $business_message->getFrom()) {
@@ -1437,18 +1439,11 @@ class DB
                 (:business_connection_id, :chat_id, :message_ids, :created_at)
             ');
 
-            $date    = self::getTimestamp();
-            $chat_id = null;
-
-            if ($chat = $deleted_business_messages->getChat()) {
-                $chat_id = $chat->getId();
-                self::insertChat($chat, $date);
-            }
-
+            // As for a business message, the chat is not a chat of the bot and gets no row in `chat`.
             $sth->bindValue(':business_connection_id', $deleted_business_messages->getBusinessConnectionId());
-            $sth->bindValue(':chat_id', $chat_id);
+            $sth->bindValue(':chat_id', $deleted_business_messages->getChat()->getId());
             $sth->bindValue(':message_ids', json_encode($deleted_business_messages->getMessageIds() ?: []));
-            $sth->bindValue(':created_at', $date);
+            $sth->bindValue(':created_at', self::getTimestamp());
 
             return $sth->execute();
         } catch (PDOException $e) {

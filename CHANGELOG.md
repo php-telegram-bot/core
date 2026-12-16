@@ -7,7 +7,7 @@ Exclamation symbols (:exclamation:) note something of importance e.g. breaking c
 ### Notes
 - [:ledger: View file changes][Unreleased] ∙ [:page_with_curl: DB migration script][unreleased-sql-migration]
 ### Added
-- Bot API 7.2: business accounts (`business_connection`, `business_message`, `edited_business_message` and `deleted_business_messages` updates, `getBusinessConnection`), mixed-format sticker sets (`InputSticker::getFormat()`, `replaceStickerInSet`), shared users and chats with name, username and photo, and the new fields of `Chat`, `Message` and `User`. The new updates are stored in the new tables `business_connection`, `business_message` and `deleted_business_messages`; a business message is not stored in `message`, because its identifiers can repeat those of the bot's own chats. (@akalongman)
+- Bot API 7.2: business accounts (`business_connection`, `business_message`, `edited_business_message` and `deleted_business_messages` updates, `getBusinessConnection`), mixed-format sticker sets (`InputSticker::getFormat()`, `replaceStickerInSet`), shared users and chats with name, username and photo, and the new fields of `Chat`, `Message` and `User`. The new updates are stored in the new tables `business_connection`, `business_message` and `deleted_business_messages`; a business message is not stored in `message` and its chat is not stored in `chat`, because their identifiers can repeat those of the bot's own chats. (@akalongman)
 ### Changed
 ### Deprecated
 - `UsersShared::getUserIds()`, as Bot API 7.2 replaced the field `user_ids` with `users`; it now returns the identifiers from `users`. Use `UsersShared::getUsers()`. (@akalongman)

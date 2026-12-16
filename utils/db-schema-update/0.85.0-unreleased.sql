@@ -1,7 +1,7 @@
 -- Bot API 7.2: updates from connected business accounts.
 
 CREATE TABLE IF NOT EXISTS `business_connection` (
-  `id` VARCHAR(255) NOT NULL COMMENT 'Unique identifier of the business connection',
+  `id` VARCHAR(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL COMMENT 'Unique identifier of the business connection, compared case-sensitively',
   `user_id` bigint NULL COMMENT 'Business account user that created the business connection',
   `user_chat_id` bigint NOT NULL COMMENT 'Identifier of a private chat with the user who created the business connection',
   `date` timestamp NULL DEFAULT NULL COMMENT 'Date the connection was established',
@@ -18,8 +18,8 @@ CREATE TABLE IF NOT EXISTS `business_connection` (
 
 CREATE TABLE IF NOT EXISTS `business_message` (
   `id` bigint UNSIGNED AUTO_INCREMENT COMMENT 'Unique identifier for this entry',
-  `business_connection_id` VARCHAR(255) NOT NULL COMMENT 'Unique identifier of the business connection from which the message was received',
-  `chat_id` bigint NOT NULL COMMENT 'Chat of the business account the message belongs to',
+  `business_connection_id` VARCHAR(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL COMMENT 'Unique identifier of the business connection from which the message was received',
+  `chat_id` bigint NOT NULL COMMENT 'Chat of the business account the message belongs to. It is not a chat of the bot, so it has no row in the chat table',
   `message_id` bigint UNSIGNED NOT NULL COMMENT 'Unique message identifier inside the chat',
   `user_id` bigint NULL COMMENT 'Sender of the message',
   `sender_business_bot` bigint NULL COMMENT 'The bot that sent the message on behalf of the business account',
@@ -37,27 +37,24 @@ CREATE TABLE IF NOT EXISTS `business_message` (
   KEY `user_id` (`user_id`),
   KEY `sender_business_bot` (`sender_business_bot`),
 
-  FOREIGN KEY (`chat_id`) REFERENCES `chat` (`id`),
   FOREIGN KEY (`user_id`) REFERENCES `user` (`id`),
   FOREIGN KEY (`sender_business_bot`) REFERENCES `user` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci;
 
 CREATE TABLE IF NOT EXISTS `deleted_business_messages` (
   `id` bigint UNSIGNED AUTO_INCREMENT COMMENT 'Unique identifier for this entry',
-  `business_connection_id` VARCHAR(255) NOT NULL COMMENT 'Unique identifier of the business connection',
-  `chat_id` bigint NOT NULL COMMENT 'Chat of the business account the messages were deleted from',
+  `business_connection_id` VARCHAR(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL COMMENT 'Unique identifier of the business connection',
+  `chat_id` bigint NOT NULL COMMENT 'Chat of the business account the messages were deleted from. It is not a chat of the bot, so it has no row in the chat table',
   `message_ids` TEXT NOT NULL COMMENT 'Identifiers of the deleted messages in the chat, as a JSON array',
   `created_at` timestamp NULL DEFAULT NULL COMMENT 'Entry date creation',
 
   PRIMARY KEY (`id`),
   KEY `business_connection_id` (`business_connection_id`),
-  KEY `chat_id` (`chat_id`),
-
-  FOREIGN KEY (`chat_id`) REFERENCES `chat` (`id`)
+  KEY `chat_id` (`chat_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci;
 
 ALTER TABLE `telegram_update`
-    ADD COLUMN `business_connection_id` VARCHAR(255) NULL COMMENT 'The bot was connected to or disconnected from a business account, or a user edited an existing connection with the bot' AFTER `chat_boost_removed_id`,
+    ADD COLUMN `business_connection_id` VARCHAR(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL COMMENT 'The bot was connected to or disconnected from a business account, or a user edited an existing connection with the bot' AFTER `chat_boost_removed_id`,
     ADD COLUMN `business_message_id` BIGINT UNSIGNED NULL COMMENT 'New non-service message from a connected business account' AFTER `business_connection_id`,
     ADD COLUMN `edited_business_message_id` BIGINT UNSIGNED NULL COMMENT 'New version of a message from a connected business account' AFTER `business_message_id`,
     ADD COLUMN `deleted_business_messages_id` BIGINT UNSIGNED NULL COMMENT 'Messages were deleted from a connected business account' AFTER `edited_business_message_id`,
