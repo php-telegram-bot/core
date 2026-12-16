@@ -273,6 +273,44 @@ class TelegramTest extends TestCase
         file_exists($debug_log_file) && unlink($debug_log_file);
     }
 
+    /**
+     * One Telegram object handles every update of a polling loop or a getUpdates batch,
+     * so an admin's update must not leave admin commands usable for the next sender.
+     */
+    public function testAdminCommandRunsOnlyForAdminsWithinOneProcess(): void
+    {
+        $this->telegram->enableAdmin(1);
+        $this->telegram->addCommandsPath(__DIR__ . '/Commands/AdminAccessTestCommands');
+        $record_class = 'Dummy\AdminAccessCommands\RecordCommand';
+
+        $this->telegram->processUpdate($this->commandUpdateFrom(1, '/record'));
+        self::assertSame([1], $record_class::$runs);
+
+        $this->telegram->processUpdate($this->commandUpdateFrom(2, '/record'));
+        self::assertSame([1], $record_class::$runs, 'A non-admin ran an admin command after an admin update.');
+
+        $this->telegram->processUpdate($this->commandUpdateFrom(1, '/record'));
+        self::assertSame([1, 1], $record_class::$runs);
+
+        $record_class::$runs = [];
+    }
+
+    public function testCommandsListOfNonAdminHasNoAdminCommandsAfterAdminUpdate(): void
+    {
+        $this->telegram->enableAdmin(1);
+
+        $this->telegram->processUpdate($this->commandUpdateFrom(1, '/debug'));
+        self::assertNotNull($this->telegram->getCommandObject('debug'));
+
+        $this->telegram->processUpdate($this->commandUpdateFrom(2, '/debug'));
+        self::assertNull($this->telegram->getCommandObject('debug'));
+
+        $admin_commands = array_filter($this->telegram->getCommandsList(), static function ($command) {
+            return $command->isAdminCommand();
+        });
+        self::assertSame([], array_keys($admin_commands));
+    }
+
     public function testWebhookSecretTokenIsEmptyByDefault(): void
     {
         self::assertSame('', $this->telegram->getWebhookSecretToken());
@@ -511,6 +549,28 @@ class TelegramTest extends TestCase
         TelegramLog::initialize(null, new \Monolog\Logger('updates', [$handler]));
 
         return $handler;
+    }
+
+    /**
+     * Return a private chat command update sent by the given user
+     *
+     * @param int    $user_id
+     * @param string $text
+     *
+     * @return Update
+     */
+    private function commandUpdateFrom(int $user_id, string $text): Update
+    {
+        return new Update([
+            'update_id' => mt_rand(),
+            'message'   => [
+                'message_id' => mt_rand(),
+                'from'       => ['id' => $user_id, 'is_bot' => false, 'first_name' => 'first'],
+                'chat'       => ['id' => $user_id, 'type' => 'private'],
+                'date'       => time(),
+                'text'       => $text,
+            ],
+        ], 'testbot');
     }
 
     /**

@@ -37,7 +37,7 @@ class Telegram
      *
      * @var string
      */
-    protected $version = '0.85.0';
+    protected $version = '0.85.1';
 
     /**
      * Telegram API key
@@ -404,7 +404,9 @@ class Telegram
     {
         $command = mb_strtolower($command);
 
-        if (isset($this->commands_objects[$command])) {
+        // A filepath means getCommandsList() is rebuilding the list for the current update,
+        // so never hand back an object from the previous list: it may have been built for an admin.
+        if ($filepath === '' && isset($this->commands_objects[$command])) {
             return $this->commands_objects[$command];
         }
 
