@@ -5,7 +5,17 @@ Exclamation symbols (:exclamation:) note something of importance e.g. breaking c
 
 ## [Unreleased]
 ### Notes
-- [:ledger: View file changes][Unreleased] ∙ [:page_with_curl: DB migration script][unreleased-sql-migration]
+- [:ledger: View file changes][Unreleased]
+### Added
+### Changed
+### Deprecated
+### Removed
+### Fixed
+### Security
+
+## [0.86.0] - 2026-12-16
+### Notes
+- [:ledger: View file changes][0.86.0] ∙ [:page_with_curl: DB migration script][0.86.0-sql-migration]
 ### Added
 - Bot API 7.2: business accounts (`business_connection`, `business_message`, `edited_business_message` and `deleted_business_messages` updates, `getBusinessConnection`), mixed-format sticker sets (`InputSticker::getFormat()`, `replaceStickerInSet`), shared users and chats with name, username and photo, and the new fields of `Chat`, `Message` and `User`. The new updates are stored in the new tables `business_connection`, `business_message` and `deleted_business_messages`; a business message is not stored in `message` and its chat is not stored in `chat`, because their identifiers can repeat those of the bot's own chats. (@akalongman)
 ### Changed
@@ -767,7 +777,8 @@ Exclamation symbols (:exclamation:) note something of importance e.g. breaking c
 [Tidelift]: https://tidelift.com/subscription/pkg/packagist-longman-telegram-bot?utm_source=packagist-longman-telegram-bot&utm_medium=referral&utm_campaign=changelog
 
 [Unreleased]: https://github.com/php-telegram-bot/core/compare/master...dev
-[unreleased-sql-migration]: https://github.com/php-telegram-bot/core/tree/dev/utils/db-schema-update/0.85.1-unreleased.sql
+[0.86.0]: https://github.com/php-telegram-bot/core/compare/0.85.1...0.86.0
+[0.86.0-sql-migration]: https://github.com/php-telegram-bot/core/tree/0.86.0/utils/db-schema-update/0.85.1-0.86.0.sql
 [0.85.1]: https://github.com/php-telegram-bot/core/compare/0.85.0...0.85.1
 [0.85.0]: https://github.com/php-telegram-bot/core/compare/0.84.0...0.85.0
 [0.84.0]: https://github.com/php-telegram-bot/core/compare/0.83.1...0.84.0
