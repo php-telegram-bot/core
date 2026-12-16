@@ -371,7 +371,9 @@ class Telegram
      */
     public function getCommandObject(string $command, string $filepath = ''): ?Command
     {
-        if (isset($this->commands_objects[$command])) {
+        // A filepath means getCommandsList() is rebuilding the list for the current update,
+        // so never hand back an object from the previous list: it may have been built for an admin.
+        if ($filepath === '' && isset($this->commands_objects[$command])) {
             return $this->commands_objects[$command];
         }
 

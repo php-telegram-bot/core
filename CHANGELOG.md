@@ -12,6 +12,7 @@ Exclamation symbols (:exclamation:) note something of importance e.g. breaking c
 ### Removed
 ### Fixed
 ### Security
+- Admin commands could be run by any user once an admin had sent an update to the same process: a polling loop, a long-running worker, or one `getUpdates` batch. A webhook served by one PHP process per request is not affected. Bots that poll and have admins enabled should update. (@akalongman) ([GHSA-wprh-895p-jmc9](https://github.com/php-telegram-bot/core/security/advisories/GHSA-wprh-895p-jmc9))
 
 ## [0.85.0] - 2026-11-24
 ### Notes
