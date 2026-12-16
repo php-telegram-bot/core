@@ -8,11 +8,11 @@ Exclamation symbols (:exclamation:) note something of importance e.g. breaking c
 - [:ledger: View file changes][Unreleased]
 ### Added
 ### Changed
-- :exclamation: A command answers its `$name` property and the name built from its class name (`FooBarCommand` is `/foo_bar`), whatever its namespace and whether it was loaded from a commands path or added with `addCommandClass()`. Before, a class from a commands path ignored `$name`, and a class added with `addCommandClass()` ignored its class name. A class no longer answers a name that only matches its class name case-insensitively: `/foobar` reaches `FooBarCommand` only when its `$name` is `foobar`. (@akalongman) (#1508)
+- :exclamation: A command answers its `$name` property and the name built from its class name (`FooBarCommand` is `/foo_bar`), whatever its namespace and whether it was loaded from a commands path or added with `addCommandClass()`. Before, a class from a commands path ignored `$name`, and a class added with `addCommandClass()` ignored its class name. A class no longer answers a name that only matches its class name case-insensitively: `/foobar` reaches `FooBarCommand` only when its `$name` is `foobar`. (@akalongman) (#1517)
 ### Deprecated
 ### Removed
 ### Fixed
-- A system command in a custom namespace, such as `NewchatmembersCommand`, now receives the messages of the type it is named after. (@akalongman) (#1508)
+- A system command in a custom namespace, such as `NewchatmembersCommand`, now receives the messages of the type it is named after. (@akalongman) (#1517)
 ### Security
 
 ## [0.85.0] - 2026-11-24
