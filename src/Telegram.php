@@ -1485,6 +1485,27 @@ class Telegram
     }
 
     /**
+     * Set whether the content of incoming updates is stored in the database
+     *
+     * With it off, the sender and the chat of an update are still stored, with their
+     * link, and so is the update id, which is what the polling offset and the duplicate
+     * check read. The messages, queries and the rest of each update are left out, so
+     * `user`, `chat` and `user_chat` grow with the users and chats the bot meets, and
+     * `telegram_update` keeps one row per update that `/cleanup` cannot remove.
+     * Default behaviour is unchanged.
+     *
+     * @param bool $enable
+     *
+     * @return Telegram
+     */
+    public function storeUpdateContent(bool $enable = true): Telegram
+    {
+        DB::setStoreUpdateContent($enable);
+
+        return $this;
+    }
+
+    /**
      * Return last update id
      *
      * @return int|null

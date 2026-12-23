@@ -534,6 +534,14 @@ $telegram->enableMySql($mysql_credentials, $bot_username . '_');
 
 You can also store inline query and chosen inline query data in the database.
 
+If your bot does not read the stored messages back, you can leave their content out of the database:
+
+```php
+$telegram->storeUpdateContent(false);
+```
+
+The sender and the chat of each update are still stored, with their link, and so is the update id, so conversations, the chat lists, `/chats` and `/whois` keep working. The messages, queries and the rest of each update are not stored, so the `message`, `edited_message`, `callback_query` and `inline_query` tables stay empty. The tables that still grow are `user`, `chat` and `user_chat`, with the users and chats the bot meets, and `telegram_update`, with one row per update that `/cleanup` cannot remove, because such a row links to nothing.
+
 #### External Database connection
 
 It is possible to provide the library with an external MySQL PDO connection.
