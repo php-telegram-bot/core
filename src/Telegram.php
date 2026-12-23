@@ -489,19 +489,19 @@ class Telegram
     }
 
     /**
-     * Get the command that handles an update type or a message type
+     * Get the system command that handles an update type or a message type
      *
-     * A system command from the commands paths is found by its class name, written
-     * ChatmemberCommand or ChatMemberCommand, or by its $name property. Any other
-     * command is found the way it was before a command answered its $name: by the
-     * class name ChatmemberCommand, which PHP matches case-insensitively.
+     * A type reaches system commands only: a command answers its own command, never the name
+     * of a type. A system command from the commands paths is found by its class name, written
+     * ChatmemberCommand or ChatMemberCommand, or by its $name property. A system command in a
+     * default namespace is found by its class name, which PHP matches case-insensitively, and
+     * one added with addCommandClass() by the same names as one from the commands paths.
      *
-     * @param string $type         For example chat_member
-     * @param bool   $message_type Whether this is the type of a message, not of an update
+     * @param string $type For example chat_member
      *
      * @return Command|null
      */
-    protected function getCommandObjectForType(string $type, bool $message_type): ?Command
+    protected function getCommandObjectForType(string $type): ?Command
     {
         $command = mb_strtolower($this->getCommandFromType($type));
         $names   = array_unique([$command, $type]);
@@ -514,14 +514,11 @@ class Telegram
             }
         }
 
-        // An update type reaches any command that is listed under its name, a message type does not.
-        if (!$message_type && isset($this->commands_objects[$command])) {
-            return $this->commands_objects[$command];
-        }
-
-        // As before, a class in a default namespace or a class added with addCommandClass() by its
-        // $name. Nobody types the name of a type, so it may match the class name case-insensitively.
-        if ($command_obj = $this->createCommandObject($command, '', false)) {
+        // A class in a default namespace by its class name, or a class added with addCommandClass()
+        // by its $name. Nobody types the name of a type, so it may match the class name case-insensitively.
+        // @see https://github.com/php-telegram-bot/core/issues/1312
+        $command_obj = $this->createCommandObject($command, '', false);
+        if ($command_obj instanceof SystemCommand) {
             return $command_obj;
         }
 
@@ -795,7 +792,7 @@ class Telegram
             if ($type === 'command') {
                 $command_obj = $command_tmp ? $this->getCommandObject($command_tmp) : null;
             } else {
-                $command_obj = $this->getCommandObjectForType($type, true);
+                $command_obj = $this->getCommandObjectForType($type);
             }
 
             // Empty usage string denotes a non-executable command.
@@ -809,7 +806,7 @@ class Telegram
             }
         } elseif ($update_type !== null) {
             $command     = $this->getCommandFromType($update_type);
-            $command_obj = $this->getCommandObjectForType($update_type, false);
+            $command_obj = $this->getCommandObjectForType($update_type);
             $by_type     = true;
         }
 
