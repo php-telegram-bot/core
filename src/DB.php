@@ -71,6 +71,13 @@ class DB
     protected static $telegram;
 
     /**
+     * Whether the content of incoming updates is stored in the database
+     *
+     * @var bool
+     */
+    protected static $store_update_content = true;
+
+    /**
      * Initialize
      *
      * @param array    $credentials  Database connection details
@@ -198,6 +205,131 @@ class DB
     public static function isDbConnected(): bool
     {
         return self::$pdo !== null;
+    }
+
+    /**
+     * Set whether the content of incoming updates is stored in the database
+     *
+     * With it off, the sender and the chat of an update are still stored, with their
+     * link, and so is the update id, so conversations and the chat lists keep working.
+     * The rows of the update itself, its messages, queries and the rest, are left out.
+     * `user`, `chat`, `user_chat` and `telegram_update` still grow: the first three with
+     * the users and chats the bot meets, the last with one row per update, which
+     * `/cleanup` cannot remove because its link columns are NULL. Use
+     * `Telegram::storeUpdateContent()` rather than this method.
+     *
+     * @param bool $store
+     */
+    public static function setStoreUpdateContent(bool $store): void
+    {
+        self::$store_update_content = $store;
+    }
+
+    /**
+     * Store the sender and the chat of an update, their link, and the update id
+     *
+     * What `insertRequest()` keeps when the content of updates is not stored. The chat of
+     * a business message and of a deleted business message is left out, as it is on the
+     * full path: it belongs to the business account and would pass for a chat of the bot
+     * in `selectChats()`.
+     *
+     * @param Update $update
+     *
+     * @return bool
+     */
+    protected static function insertUpdateContacts(Update $update): bool
+    {
+        $content = $update->getUpdateContent();
+        $type    = $update->getUpdateType();
+
+        $chat = null;
+        $user = null;
+        $link = false;
+
+        if ($content instanceof Message) {
+            $user = $content->getFrom();
+
+            if ($type !== Update::TYPE_BUSINESS_MESSAGE && $type !== Update::TYPE_EDITED_BUSINESS_MESSAGE) {
+                $chat = $content->getChat();
+                $link = true;
+            }
+        } elseif ($content instanceof CallbackQuery) {
+            $user = $content->getFrom();
+
+            // A query from a button of an inline-mode message carries no message, only its id.
+            if ($message = $content->getMessage()) {
+                $chat = $message->getChat();
+            }
+        } elseif ($content instanceof ChatMemberUpdated || $content instanceof ChatJoinRequest) {
+            $chat = $content->getChat();
+            $user = $content->getFrom();
+        } elseif ($content instanceof ChatBoostUpdated || $content instanceof ChatBoostRemoved) {
+            $chat = $content->getChat();
+        } elseif ($content instanceof MessageReactionUpdated) {
+            $chat = $content->getChat();
+            $user = $content->getUser();
+        } elseif ($content instanceof MessageReactionCountUpdated) {
+            $chat = $content->getChat();
+        } elseif (
+            $content instanceof InlineQuery
+            || $content instanceof ChosenInlineResult
+            || $content instanceof ShippingQuery
+            || $content instanceof PreCheckoutQuery
+        ) {
+            $user = $content->getFrom();
+        } elseif ($content instanceof PollAnswer) {
+            $user = $content->getUser();
+        } elseif ($content instanceof BusinessConnection) {
+            $user = $content->getUser();
+        }
+        // The chat of deleted business messages is left out for the same reason as above.
+
+        if ($chat instanceof Chat) {
+            self::insertChat($chat);
+        }
+
+        if ($user instanceof User) {
+            if ($link) {
+                self::insertUser($user, null, $chat);
+            } else {
+                self::insertUser($user);
+            }
+        }
+
+        return self::insertUpdateId($update->getUpdateId());
+    }
+
+    /**
+     * Store only the update id of an update
+     *
+     * handleGetUpdates() takes the polling offset from the newest row and processUpdate()
+     * looks the update id up to drop a duplicate, so this row is written even when the
+     * content of the update is not stored.
+     *
+     * @param int $update_id
+     *
+     * @return bool
+     */
+    protected static function insertUpdateId(int $update_id): bool
+    {
+        if (!self::isDbConnected()) {
+            return false;
+        }
+
+        try {
+            $sth = self::$pdo->prepare('
+                INSERT IGNORE INTO `' . TB_TELEGRAM_UPDATE . '`
+                (`id`)
+                VALUES
+                (:id)
+            ');
+
+            $sth->bindValue(':id', $update_id);
+
+            return $sth->execute();
+        } catch (PDOException $e) {
+            throw new TelegramException($e->getMessage());
+        }
     }
 
     /**
@@ -572,6 +704,10 @@ class DB
     {
         if (!self::isDbConnected()) {
             return false;
+        }
+
+        if (!self::$store_update_content) {
+            return self::insertUpdateContacts($update);
         }
 
         $chat_id                   = null;
