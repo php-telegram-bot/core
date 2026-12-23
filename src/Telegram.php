@@ -1488,7 +1488,7 @@ class Telegram
      * link, and so is the update id, which is what the polling offset and the duplicate
      * check read. The messages, queries and the rest of each update are left out, so
      * `user`, `chat` and `user_chat` grow with the users and chats the bot meets, and
-     * `telegram_update` keeps one row per update that `/cleanup` cannot remove.
+     * `telegram_update` with one row per update, of which `/cleanup` keeps the newest ones.
      * Default behaviour is unchanged.
      *
      * @param bool $enable
