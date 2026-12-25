@@ -540,7 +540,7 @@ If your bot does not read the stored messages back, you can leave their content 
 $telegram->storeUpdateContent(false);
 ```
 
-The sender and the chat of each update are still stored, with their link, and so is the update id, so conversations, the chat lists, `/chats` and `/whois` keep working. The messages, queries and the rest of each update are not stored, so the `message`, `edited_message`, `callback_query` and `inline_query` tables stay empty. The tables that still grow are `user`, `chat` and `user_chat`, with the users and chats the bot meets, and `telegram_update`, with one row per update that `/cleanup` cannot remove, because such a row links to nothing.
+The sender and the chat of each update are still stored, with their link, and so is the update id, so conversations, the chat lists, `/chats` and `/whois` keep working. The messages, queries and the rest of each update are not stored, so the `message`, `edited_message`, `callback_query` and `inline_query` tables stay empty. The tables that still grow are `user`, `chat` and `user_chat`, with the users and chats the bot meets, and `telegram_update`, with one row per update. `/cleanup` removes these rows except for the newest 10,000. They hold no date, so the time set for `telegram_update` does not apply to them.
 
 #### External Database connection
 

@@ -102,6 +102,47 @@ class CleanupCommand extends AdminCommand
     ];
 
     /**
+     * Number of the newest update ids that are always kept
+     *
+     * The polling offset reads the highest id and the duplicate check looks up the id of
+     * an update that Telegram sends again.
+     *
+     * @var int
+     */
+    private const UPDATE_IDS_TO_KEEP = 10000;
+
+    /**
+     * Columns of 'telegram_update' that are all empty when an update was stored without its content
+     *
+     * @var array
+     */
+    private const UPDATE_LINK_COLUMNS = [
+        'chat_id',
+        'message_id',
+        'edited_message_id',
+        'channel_post_id',
+        'edited_channel_post_id',
+        'message_reaction_id',
+        'message_reaction_count_id',
+        'inline_query_id',
+        'chosen_inline_result_id',
+        'callback_query_id',
+        'shipping_query_id',
+        'pre_checkout_query_id',
+        'poll_id',
+        'poll_answer_poll_id',
+        'my_chat_member_updated_id',
+        'chat_member_updated_id',
+        'chat_join_request_id',
+        'chat_boost_updated_id',
+        'chat_boost_removed_id',
+        'business_connection_id',
+        'business_message_id',
+        'edited_business_message_id',
+        'deleted_business_messages_id',
+    ];
+
+    /**
      * Set command config
      *
      * @param string $custom_time
@@ -239,6 +280,26 @@ class CleanupCommand extends AdminCommand
                 TB_INLINE_QUERY,
                 TB_CHOSEN_INLINE_RESULT,
                 TB_CALLBACK_QUERY
+            );
+
+            // Updates stored without their content (see Telegram::storeUpdateContent()) hold nothing but
+            // their id. They have no date either, so all but the newest ones are removed.
+            $queries[] = sprintf(
+                'DELETE FROM `%1$s`
+                WHERE `id` != \'%2$s\'
+                  AND `id` < (
+                    SELECT `id` FROM (
+                        SELECT `id` FROM `%1$s`
+                        ORDER BY `id` DESC
+                        LIMIT 1 OFFSET %3$d
+                    ) a
+                  )
+                  AND `%4$s` IS NULL
+            ',
+                TB_TELEGRAM_UPDATE,
+                $this->getUpdate()->getUpdateId(),
+                self::UPDATE_IDS_TO_KEEP - 1,
+                implode('` IS NULL AND `', self::UPDATE_LINK_COLUMNS)
             );
         }
 

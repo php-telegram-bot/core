@@ -214,9 +214,9 @@ class DB
      * link, and so is the update id, so conversations and the chat lists keep working.
      * The rows of the update itself, its messages, queries and the rest, are left out.
      * `user`, `chat`, `user_chat` and `telegram_update` still grow: the first three with
-     * the users and chats the bot meets, the last with one row per update, which
-     * `/cleanup` cannot remove because its link columns are NULL. Use
-     * `Telegram::storeUpdateContent()` rather than this method.
+     * the users and chats the bot meets, the last with one row per update, of which
+     * `/cleanup` keeps the newest ones. Use `Telegram::storeUpdateContent()` rather than
+     * this method.
      *
      * @param bool $store
      */

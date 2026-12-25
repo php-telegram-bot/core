@@ -7,7 +7,8 @@ Exclamation symbols (:exclamation:) note something of importance e.g. breaking c
 ### Notes
 - [:ledger: View file changes][Unreleased]
 ### Added
-- `Telegram::storeUpdateContent()`: the messages, queries and other content of incoming updates can be left out of the database. The sender and the chat of each update are still stored, with their link, and so is the update id, so conversations, the chat lists and the polling offset keep working. `user`, `chat`, `user_chat` and `telegram_update` still grow; a row of `telegram_update` without any link is not removed by `/cleanup`. Default behaviour is unchanged. (@shamilhabeebnelli) (#1525)
+- `Telegram::storeUpdateContent()`: the messages, queries and other content of incoming updates can be left out of the database. The sender and the chat of each update are still stored, with their link, and so is the update id, so conversations, the chat lists and the polling offset keep working. `user`, `chat`, `user_chat` and `telegram_update` still grow. Default behaviour is unchanged. (@shamilhabeebnelli) (#1525)
+- `/cleanup` removes the rows of `telegram_update` that hold nothing but the id of an update, except for the newest 10,000. (@peteti-avinash) (#1527)
 ### Changed
 - :exclamation: An update type or a message type reaches system commands only, so a `UserCommand` or an `AdminCommand` named after a type no longer runs for every update or message of that type; the command still answers its own command. To keep handling a type, make the class extend `SystemCommand`. (@shamilhabeebnelli) (#1524)
 ### Deprecated

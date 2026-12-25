@@ -76,7 +76,7 @@ A new API version usually touches several places that must stay in step:
 
 - New type: entity class with `@method` docblock and `subEntities()`, plus the parent entity's map.
 - New method: `Request::$actions` and the `@method` docblock on `Request`.
-- New update type: `Update` constant and `subEntities()` entry. If it is persisted, also a `DB::insert*Request()` method wired into `DB::insertRequest()`, its sender and chat in `DB::insertUpdateContacts()`, the table in `DB::defineTables()`, its `TB_` constant in the `ignoreErrors` list of `phpstan.neon.dist`, the `telegram_update` column, `structure.sql`, and a migration.
+- New update type: `Update` constant and `subEntities()` entry. If it is persisted, also a `DB::insert*Request()` method wired into `DB::insertRequest()`, its sender and chat in `DB::insertUpdateContacts()`, the table in `DB::defineTables()`, its `TB_` constant in the `ignoreErrors` list of `phpstan.neon.dist`, the `telegram_update` column, also in `CleanupCommand::UPDATE_LINK_COLUMNS`, `structure.sql`, and a migration.
 
 ### Database schema
 
